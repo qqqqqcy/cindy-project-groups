@@ -1,0 +1,22 @@
+{
+  "name": "Projektgruppen",
+  "description": "Erstelle Bereiche in der Cindy-Seitenleiste, um zusammengehörige Projekte und eigenständige Unterhaltungen über mehrere Computer hinweg zu bündeln. Klappe ein Projekt auf, um Aufgaben und Status zu sehen, und öffne per Klick die ursprüngliche Aufgabe oder Unterhaltung.",
+  "whenToUse": "Zum Organisieren, Suchen und Öffnen von Projekten, Aufgaben und eigenständigen Unterhaltungen auf mehreren Computern über die Cindy-Seitenleiste.",
+  "tools": {
+    "read_directory": {
+      "description": "Liest Bereiche, Projekte und eigenständige Unterhaltungen von allen Computern. Ist cached true, wird nur die zuletzt gespeicherte Liste zurückgegeben. Für die Plugin-Seitenleiste."
+    },
+    "save_grouping": {
+      "description": "Erstellt, benennt oder löscht einen Bereich oder ändert die Zuordnung eines Projekts oder einer Unterhaltung. Für die Plugin-Seitenleiste."
+    },
+    "read_project_tasks": {
+      "description": "Liest bei Bedarf Aufgaben eines registrierten Projekts samt Status lokaler Aufgaben. Für die Plugin-Seitenleiste."
+    },
+    "open_project_task": {
+      "description": "Öffnet beim Anklicken die ursprüngliche Aufgabe in einem lokalen Projekt. Für die Plugin-Seitenleiste."
+    },
+    "open_session": {
+      "description": "Öffnet beim Anklicken die ursprüngliche Aufgabe oder eigenständige Unterhaltung auf dem gewählten Computer. Für die Plugin-Seitenleiste."
+    }
+  }
+}

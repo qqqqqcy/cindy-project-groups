@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spaces</title>
+<style>
+:root {
+  color-scheme: light dark;
+  /* Only --color-* tokens reach plugin pages; every other value is a metric
+     copied from Cindy's own sidebar (h-8 rows, pl-3 pr-2, 15px icons). */
+  --ink: var(--color-text-primary, light-dark(#1d1f24, #eceef3));
+  --muted: var(--color-text-secondary, light-dark(#5b6270, #a9b1c0));
+  --surface: var(--color-background-primary, light-dark(#ffffff, #1c1f26));
+  --raised: var(--color-background-secondary, light-dark(#f4f5f8, #242832));
+  --hover: var(--color-background-secondary, light-dark(#eef0f4, #2b303b));
+  --border: var(--color-border-primary, light-dark(#dfe3ea, #3b414d));
+  --accent: var(--color-text-link, light-dark(#1f5bd7, #9db8ff));
+  --danger: var(--color-text-danger, light-dark(#ad2f3b, #ff9aa3));
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; padding: 7px 6px 0; height: 400px; min-height: 400px; max-height: 400px;
+  display: flex; flex-direction: column;
+  font: 14px/1.43 var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  color: var(--ink); background: transparent;
+  position: relative;
+  /* Separation from the native list above: a hairline plus a visible fade. */
+  border-top: 1px solid var(--border);
+}
+body::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 16px; pointer-events: none; z-index: 1;
+  background: linear-gradient(to bottom, light-dark(rgba(12,16,24,.07), rgba(0,0,0,.28)), transparent);
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+[hidden] { display: none !important; }
+
+/* A slim footer keeps the actions without adding a second title line. */
+.foot { display: flex; align-items: center; gap: 2px; flex: none; padding: 0; }
+.foot .create { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-inline-end: auto; padding: 0 9px 0 8px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+.foot .create:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+.foot .icon-only { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; color: var(--muted); }
+.foot .icon-only:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+.foot .activity { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-end: 2px; margin-inline-start: 4px; }
+.foot .activity[data-idle="true"] { visibility: hidden; }
+.foot .activity .spinner { width: 12px; height: 12px; }
+.foot .icon-only[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.menu-item[aria-checked="true"] .name { font-weight: 500; }
+#feedback { margin: 0 2px 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#feedback:empty { display: none; }
+#feedback[data-error="true"], .problem { color: var(--danger); }
+#tree { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Space header: same geometry as a project row, one tier quieter. */
+.space { margin-top: 2px; }
+.space-head { display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 4px 0 0; border-radius: 999px; }
+.space-head:hover { background: var(--hover); }
+.space-toggle { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 28px; padding: 0 8px 0 8px; text-align: start; border-radius: 999px; }
+.space-toggle .name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--muted); }
+.space-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; color: var(--muted); opacity: .9; }
+.count { flex: none; font-size: 11px; color: var(--muted); }
+.icon { width: 15px; height: 15px; }
+.manage { flex: none; height: 24px; padding: 0 6px; border-radius: 999px; font-size: 11px; color: var(--muted); opacity: 0; }
+.space-head:hover .manage, .space-head:focus-within .manage { opacity: 1; }
+.manage:hover { background: var(--hover); color: var(--ink); }
+
+/* Rows: 32px pill, 12px left inset, 10px gap — Cindy's own row metrics. */
+.rows { padding-inline-start: 8px; }
+.row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 8px 0 12px; border-radius: 999px; text-align: start; color: var(--ink); }
+.row:hover { background: var(--hover); }
+.row[aria-expanded="true"]:not(:hover) { background: light-dark(transparent, var(--hover)); }
+.row .label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 400; }
+.row.project { color: var(--muted); }
+.row.project .label { color: var(--muted); }
+.chevron, .icon { flex: none; display: inline-flex; align-items: center; justify-content: center; color: currentColor; }
+.chevron { width: 12px; color: var(--muted); transition: transform .12s ease; }
+.row[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.dot.running { background: var(--status-bar-accent, var(--accent)); }
+.dot.awaiting { background: var(--warning-fg, var(--color-text-warning, #c47f17)); }
+.dot.error { background: var(--error-fg, var(--danger)); }
+.dot.done { background: var(--success-fg, #2f9e5f); }
+.row.archived { opacity: .55; }
+
+/* ⋯ sits in the row's right slot and only appears on hover, like the native rows. */
+.more { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; color: var(--muted); opacity: 0; }
+.row:hover .more, .row:focus-within .more, .more[aria-expanded="true"] { opacity: 1; }
+.more:hover { background: var(--hover); color: var(--ink); }
+
+.tasks { padding-inline-start: 20px; }
+.empty { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 2px 0 6px; padding-inline-start: 12px; font-size: 12px; color: var(--muted); }
+.spinner { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--border); border-top-color: var(--muted); animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
+/* Inline editor re-uses the native rename field geometry. */
+.editor { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 30px; }
+.editor input { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border-radius: 6px; color: var(--ink); background: transparent; border: 1.5px solid var(--accent); outline: none; font-size: 13px; }
+.editor button { height: 26px; padding: 0 9px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+.editor button:hover { background: var(--hover); color: var(--ink); }
+.editor .primary { color: var(--ink); }
+.editor .remove { color: var(--danger); }
+
+/* Floating menu: surface, radius, padding and shadow follow Cindy's menus. */
+.menu { position: fixed; z-index: 30; min-width: 168px; max-width: 232px; max-height: 60vh; overflow-y: auto; padding: 4px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: 0 12px 32px -8px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.12); }
+.menu-label { padding: 4px 8px 3px; font-size: 11px; color: var(--muted); }
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-align: start; color: var(--ink); }
+.menu-item:hover, .menu-item:focus-visible { background: var(--hover); font-weight: 500; }
+.more { opacity: 0; }
+.space-head .more { opacity: 0; }
+.space-head:hover .more, .space-head:focus-within .more, .more[aria-expanded="true"] { opacity: 1; }
+.menu-item .check { width: 14px; flex: none; color: var(--accent); }
+.menu-item .name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-sep { height: 1px; margin: 4px 6px; background: var(--border); }
+
+/* Expand/collapse animates instead of jumping. */
+.collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 180ms cubic-bezier(.2,.7,.3,1); }
+.collapse[data-open="true"] { grid-template-rows: 1fr; }
+.collapse > .collapse-inner { overflow: hidden; min-height: 0; }
+@media (prefers-reduced-motion: reduce) { .collapse { transition: none; } }
+.space-toggle input { flex: 1; min-width: 0; height: 24px; padding: 0 6px; border-radius: 6px; font-size: 12px; color: var(--ink); background: transparent; border: 1.5px solid var(--accent); outline: none; }
+.menu-item.danger { color: var(--danger); }
+.confirm { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: light-dark(rgba(20,24,32,.28), rgba(0,0,0,.5)); }
+.confirm-panel { width: 100%; max-width: 260px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 16px 40px -12px rgba(0,0,0,.35); }
+.confirm-panel p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.confirm-actions button { height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; }
+.confirm-actions button:hover { background: var(--hover); }
+.confirm-actions .danger { color: var(--danger); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="create-slot"></div>
+<div id="tree"></div>
+<div class="foot">
+  <button type="button" id="create" class="create" disabled></button>
+  <span class="activity" id="activity" aria-hidden="true"></span>
+  <button type="button" id="refresh" class="icon-only" disabled></button>
+  <button type="button" id="settings" class="icon-only" disabled></button>
+</div>
+<p id="feedback" role="status" aria-live="polite"></p>
+<div id="menu-layer"></div>
+<script type="application/json" id="translations">
+{
+  "en": {
+    "title": "Spaces",
+    "newSpace": "New space",
+    "refresh": "Refresh",
+    "displaySettings": "Display settings",
+    "connecting": "Connecting to Cindy…",
+    "ungrouped": "Ungrouped",
+    "manage": "Manage {name}",
+    "delete": "Delete",
+    "emptySpace": "This space is empty.",
+    "allGrouped": "All projects and conversations are in spaces.",
+    "loading": "Loading…",
+    "spaceName": "Space name",
+    "confirmDelete": "Delete “{name}” and move its items ({count}) to Ungrouped?",
+    "cancel": "Cancel",
+    "assign": "Move {name} to a space",
+    "followProject": "Follow its project",
+    "archivedOnly": "Only archived conversations.",
+    "noConversations": "No conversations in this project yet.",
+    "refreshing": "Refreshing…",
+    "retry": "Retry",
+    "create": "Create",
+    "untitledConversation": "Untitled conversation",
+    "partialConversations": "Some conversations could not be refreshed.",
+    "staleDirectory": "Some projects or conversations could not be refreshed. Showing the last available results.",
+    "saving": "Saving…",
+    "display": "Display",
+    "includeArchived": "Include archived",
+    "showEmptyProjects": "Show empty projects",
+    "disconnected": "Could not connect to Spaces. Collapse and reopen the section.",
+    "UNSUPPORTED_CAPABILITY": "This version of Cindy lacks the required project features.",
+    "PERMISSION_DENIED": "Cindy has not granted the required permissions. Check the plugin permissions and try again.",
+    "HOST_NOT_READY": "Could not reach Cindy. Try again.",
+    "TARGET_UNAVAILABLE": "This project or conversation is no longer available.",
+    "INVALID_PARAMS": "The selection changed. Refresh and try again.",
+    "STORAGE_UNAVAILABLE": "Could not read or save spaces. Refresh to check their current state.",
+    "STORAGE_FULL": "Space storage is full. Remove some assignments and try again.",
+    "STORAGE_FORMAT": "This space data could not be read.",
+    "GROUP_CHANGED": "Spaces changed elsewhere. Refresh before saving.",
+    "GROUP_NOT_EMPTY": "This space still contains projects or conversations. Move them to Ungrouped before deleting.",
+    "GROUP_EXISTS": "This space name is already in use or reserved.",
+    "INVALID_GROUP_NAME": "Enter a space name of 1–60 characters.",
+    "OPEN_UNAVAILABLE": "This version of Cindy cannot open conversations from the plugin yet."
+  },
+  "zh-CN": {
+    "title": "空间",
+    "newSpace": "新建空间",
+    "refresh": "刷新",
+    "displaySettings": "显示设置",
+    "connecting": "正在连接 Cindy…",
+    "ungrouped": "未分组",
+    "manage": "管理 {name}",
+    "delete": "删除",
+    "emptySpace": "这个空间还没有内容。",
+    "allGrouped": "所有项目和对话都已归入空间。",
+    "loading": "正在读取…",
+    "spaceName": "空间名",
+    "confirmDelete": "删除「{name}」后，其中 {count} 项会退回未分组。",
+    "cancel": "取消",
+    "assign": "把 {name} 归入空间",
+    "followProject": "跟随所属项目",
+    "archivedOnly": "只有归档对话。",
+    "noConversations": "这个项目还没有对话。",
+    "refreshing": "正在更新…",
+    "retry": "重试",
+    "create": "新建",
+    "untitledConversation": "未命名对话",
+    "partialConversations": "部分对话暂未更新。",
+    "staleDirectory": "部分项目或对话暂未更新，仍显示上次的内容。",
+    "saving": "正在保存…",
+    "display": "显示",
+    "includeArchived": "含归档",
+    "showEmptyProjects": "显示空项目",
+    "disconnected": "无法连接空间，请收起后重新打开。",
+    "UNSUPPORTED_CAPABILITY": "此 Cindy 版本缺少所需的项目能力。",
+    "PERMISSION_DENIED": "Cindy 未授予所需权限。确认插件权限后重试。",
+    "HOST_NOT_READY": "暂时无法联系 Cindy，请重试。",
+    "TARGET_UNAVAILABLE": "这个项目或对话已不可用。",
+    "INVALID_PARAMS": "选择已变化，请刷新后重试。",
+    "STORAGE_UNAVAILABLE": "暂时无法读取或保存空间，刷新后可确认当前状态。",
+    "STORAGE_FULL": "空间存储已满，可先移除一些归属。",
+    "STORAGE_FORMAT": "这份空间数据的格式无法读取。",
+    "GROUP_CHANGED": "空间刚在别处更新，刷新后再保存。",
+    "GROUP_NOT_EMPTY": "空间里还有项目或对话。可以先退回未分组再删除。",
+    "GROUP_EXISTS": "这个空间名已存在或为保留名称。",
+    "INVALID_GROUP_NAME": "请输入 1–60 字的空间名。",
+    "OPEN_UNAVAILABLE": "这个 Cindy 版本还不能从插件打开会话。"
+  },
+  "zh-TW": {
+    "title": "空間",
+    "newSpace": "新增空間",
+    "refresh": "重新整理",
+    "displaySettings": "顯示設定",
+    "connecting": "正在連線至 Cindy…",
+    "ungrouped": "未分組",
+    "manage": "管理 {name}",
+    "delete": "刪除",
+    "emptySpace": "這個空間目前沒有內容。",
+    "allGrouped": "所有專案和對話皆已歸入空間。",
+    "loading": "正在載入…",
+    "spaceName": "空間名稱",
+    "confirmDelete": "刪除「{name}」後，其中 {count} 個項目會移回未分組。",
+    "cancel": "取消",
+    "assign": "將 {name} 移至空間",
+    "followProject": "跟隨所屬專案",
+    "archivedOnly": "僅有已封存的對話。",
+    "noConversations": "這個專案目前沒有對話。",
+    "refreshing": "正在更新…",
+    "retry": "重試",
+    "create": "新增",
+    "untitledConversation": "未命名對話",
+    "partialConversations": "部分對話暫未更新。",
+    "staleDirectory": "部分專案或對話暫未更新，仍顯示上次的內容。",
+    "saving": "正在儲存…",
+    "display": "顯示",
+    "includeArchived": "包含已封存項目",
+    "showEmptyProjects": "顯示空白專案",
+    "disconnected": "無法連線至空間，請收合後重新展開。",
+    "UNSUPPORTED_CAPABILITY": "此 Cindy 版本缺少所需的專案功能。",
+    "PERMISSION_DENIED": "Cindy 未授予所需權限。確認外掛權限後再試一次。",
+    "HOST_NOT_READY": "暫時無法連線至 Cindy，請重試。",
+    "TARGET_UNAVAILABLE": "這個專案或對話已無法使用。",
+    "INVALID_PARAMS": "選取項目已變更，請重新整理後再試一次。",
+    "STORAGE_UNAVAILABLE": "暫時無法讀取或儲存空間，請重新整理以確認目前狀態。",
+    "STORAGE_FULL": "空間儲存空間已滿，請先移除部分歸屬。",
+    "STORAGE_FORMAT": "無法讀取這份空間資料。",
+    "GROUP_CHANGED": "空間已在別處更新，請重新整理後再儲存。",
+    "GROUP_NOT_EMPTY": "空間內仍有專案或對話。請先移回未分組再刪除。",
+    "GROUP_EXISTS": "這個空間名稱已存在或為保留名稱。",
+    "INVALID_GROUP_NAME": "請輸入 1 至 60 個字元的空間名稱。",
+    "OPEN_UNAVAILABLE": "此 Cindy 版本尚無法從外掛開啟對話。"
+  },
+  "ja": {
+    "title": "スペース",
+    "newSpace": "スペースを作成",
+    "refresh": "更新",
+    "displaySettings": "表示設定",
+    "connecting": "Cindy に接続中…",
+    "ungrouped": "未分類",
+    "manage": "{name} を管理",
+    "delete": "削除",
+    "emptySpace": "このスペースは空です。",
+    "allGrouped": "すべてのプロジェクトと会話がスペースに入っています。",
+    "loading": "読み込み中…",
+    "spaceName": "スペース名",
+    "confirmDelete": "「{name}」を削除すると、中の {count} 件は未分類に移動します。",
+    "cancel": "キャンセル",
+    "assign": "{name} をスペースに移動",
+    "followProject": "所属プロジェクトに合わせる",
+    "archivedOnly": "アーカイブ済みの会話のみです。",
+    "noConversations": "このプロジェクトにはまだ会話がありません。",
+    "refreshing": "更新中…",
+    "retry": "再試行",
+    "create": "作成",
+    "untitledConversation": "無題の会話",
+    "partialConversations": "一部の会話を更新できませんでした。",
+    "staleDirectory": "一部のプロジェクトや会話を更新できませんでした。前回の内容を表示しています。",
+    "saving": "保存中…",
+    "display": "表示",
+    "includeArchived": "アーカイブ済みを含める",
+    "showEmptyProjects": "空のプロジェクトを表示",
+    "disconnected": "スペースに接続できませんでした。折りたたんでから開き直してください。",
+    "UNSUPPORTED_CAPABILITY": "このバージョンの Cindy には必要なプロジェクト機能がありません。",
+    "PERMISSION_DENIED": "Cindy で必要な権限が許可されていません。プラグインの権限を確認して再試行してください。",
+    "HOST_NOT_READY": "Cindy に接続できませんでした。再試行してください。",
+    "TARGET_UNAVAILABLE": "このプロジェクトや会話は利用できなくなりました。",
+    "INVALID_PARAMS": "選択内容が変わりました。更新して再試行してください。",
+    "STORAGE_UNAVAILABLE": "スペースを読み込み、または保存できませんでした。更新して現在の状態を確認してください。",
+    "STORAGE_FULL": "スペースの保存容量がいっぱいです。いくつかの割り当てを解除してください。",
+    "STORAGE_FORMAT": "スペースのデータを読み込めませんでした。",
+    "GROUP_CHANGED": "別の場所でスペースが変更されました。更新してから保存してください。",
+    "GROUP_NOT_EMPTY": "スペースにプロジェクトや会話が残っています。未分類に移してから削除してください。",
+    "GROUP_EXISTS": "このスペース名は既に使われているか、予約されています。",
+    "INVALID_GROUP_NAME": "スペース名を 1〜60 文字で入力してください。",
+    "OPEN_UNAVAILABLE": "このバージョンの Cindy では、プラグインから会話を開けません。"
+  },
+  "ko": {
+    "title": "공간",
+    "newSpace": "새 공간",
+    "refresh": "새로고침",
+    "displaySettings": "표시 설정",
+    "connecting": "Cindy에 연결하는 중…",
+    "ungrouped": "미분류",
+    "manage": "{name} 관리",
+    "delete": "삭제",
+    "emptySpace": "이 공간은 비어 있습니다.",
+    "allGrouped": "모든 프로젝트와 대화가 공간에 속해 있습니다.",
+    "loading": "불러오는 중…",
+    "spaceName": "공간 이름",
+    "confirmDelete": "‘{name}’을 삭제하면 안에 있는 {count}개 항목이 미분류로 이동합니다.",
+    "cancel": "취소",
+    "assign": "{name}을(를) 공간으로 이동",
+    "followProject": "소속 프로젝트 따르기",
+    "archivedOnly": "보관된 대화만 있습니다.",
+    "noConversations": "이 프로젝트에는 아직 대화가 없습니다.",
+    "refreshing": "업데이트하는 중…",
+    "retry": "다시 시도",
+    "create": "만들기",
+    "untitledConversation": "제목 없는 대화",
+    "partialConversations": "일부 대화를 업데이트하지 못했습니다.",
+    "staleDirectory": "일부 프로젝트 또는 대화를 업데이트하지 못했습니다. 마지막으로 불러온 내용을 표시합니다.",
+    "saving": "저장하는 중…",
+    "display": "표시",
+    "includeArchived": "보관 항목 포함",
+    "showEmptyProjects": "빈 프로젝트 표시",
+    "disconnected": "공간에 연결하지 못했습니다. 섹션을 접었다가 다시 펼쳐 주세요.",
+    "UNSUPPORTED_CAPABILITY": "이 Cindy 버전에는 필요한 프로젝트 기능이 없습니다.",
+    "PERMISSION_DENIED": "Cindy에서 필요한 권한을 허용하지 않았습니다. 플러그인 권한을 확인하고 다시 시도해 주세요.",
+    "HOST_NOT_READY": "Cindy에 연결하지 못했습니다. 다시 시도해 주세요.",
+    "TARGET_UNAVAILABLE": "이 프로젝트 또는 대화를 더 이상 사용할 수 없습니다.",
+    "INVALID_PARAMS": "선택 항목이 변경되었습니다. 새로고침하고 다시 시도해 주세요.",
+    "STORAGE_UNAVAILABLE": "공간을 읽거나 저장하지 못했습니다. 새로고침하여 현재 상태를 확인해 주세요.",
+    "STORAGE_FULL": "공간 저장소가 가득 찼습니다. 일부 분류를 해제해 주세요.",
+    "STORAGE_FORMAT": "이 공간 데이터를 읽을 수 없습니다.",
+    "GROUP_CHANGED": "다른 곳에서 공간이 변경되었습니다. 새로고침한 후 저장해 주세요.",
+    "GROUP_NOT_EMPTY": "공간에 프로젝트 또는 대화가 남아 있습니다. 미분류로 이동한 후 삭제해 주세요.",
+    "GROUP_EXISTS": "이미 사용 중이거나 예약된 공간 이름입니다.",
+    "INVALID_GROUP_NAME": "공간 이름을 1~60자로 입력해 주세요.",
+    "OPEN_UNAVAILABLE": "이 Cindy 버전에서는 플러그인에서 대화를 열 수 없습니다."
+  },
+  "es": {
+    "title": "Espacios",
+    "newSpace": "Crear espacio",
+    "refresh": "Actualizar",
+    "displaySettings": "Opciones de visualización",
+    "connecting": "Conectando con Cindy…",
+    "ungrouped": "Sin agrupar",
+    "manage": "Gestionar {name}",
+    "delete": "Eliminar",
+    "emptySpace": "Este espacio está vacío.",
+    "allGrouped": "Todos los proyectos y conversaciones están en espacios.",
+    "loading": "Cargando…",
+    "spaceName": "Nombre del espacio",
+    "confirmDelete": "¿Eliminar «{name}» y mover sus elementos ({count}) a Sin agrupar?",
+    "cancel": "Cancelar",
+    "assign": "Mover {name} a un espacio",
+    "followProject": "Seguir su proyecto",
+    "archivedOnly": "Solo hay conversaciones archivadas.",
+    "noConversations": "Este proyecto aún no tiene conversaciones.",
+    "refreshing": "Actualizando…",
+    "retry": "Reintentar",
+    "create": "Crear",
+    "untitledConversation": "Conversación sin título",
+    "partialConversations": "No se pudieron actualizar algunas conversaciones.",
+    "staleDirectory": "No se pudieron actualizar algunos proyectos o conversaciones. Se muestran los últimos datos disponibles.",
+    "saving": "Guardando…",
+    "display": "Mostrar",
+    "includeArchived": "Incluir archivados",
+    "showEmptyProjects": "Mostrar proyectos vacíos",
+    "disconnected": "No se pudo conectar con Espacios. Contrae y vuelve a abrir la sección.",
+    "UNSUPPORTED_CAPABILITY": "Esta versión de Cindy no dispone de las funciones de proyectos necesarias.",
+    "PERMISSION_DENIED": "Cindy no ha concedido los permisos necesarios. Revisa los permisos del complemento y vuelve a intentarlo.",
+    "HOST_NOT_READY": "No se pudo conectar con Cindy. Vuelve a intentarlo.",
+    "TARGET_UNAVAILABLE": "Este proyecto o conversación ya no está disponible.",
+    "INVALID_PARAMS": "La selección ha cambiado. Actualiza y vuelve a intentarlo.",
+    "STORAGE_UNAVAILABLE": "No se pudieron leer o guardar los espacios. Actualiza para comprobar su estado.",
+    "STORAGE_FULL": "El almacenamiento de espacios está lleno. Quita algunas asignaciones.",
+    "STORAGE_FORMAT": "No se pudieron leer los datos de los espacios.",
+    "GROUP_CHANGED": "Los espacios se modificaron en otro lugar. Actualiza antes de guardar.",
+    "GROUP_NOT_EMPTY": "Este espacio aún contiene proyectos o conversaciones. Muévelos a Sin agrupar antes de eliminarlo.",
+    "GROUP_EXISTS": "Este nombre de espacio ya está en uso o está reservado.",
+    "INVALID_GROUP_NAME": "Introduce un nombre de espacio de 1 a 60 caracteres.",
+    "OPEN_UNAVAILABLE": "Esta versión de Cindy aún no puede abrir conversaciones desde el complemento."
+  },
+  "fr": {
+    "title": "Espaces",
+    "newSpace": "Créer un espace",
+    "refresh": "Actualiser",
+    "displaySettings": "Options d’affichage",
+    "connecting": "Connexion à Cindy…",
+    "ungrouped": "Non classés",
+    "manage": "Gérer {name}",
+    "delete": "Supprimer",
+    "emptySpace": "Cet espace est vide.",
+    "allGrouped": "Tous les projets et toutes les conversations sont dans des espaces.",
+    "loading": "Chargement…",
+    "spaceName": "Nom de l’espace",
+    "confirmDelete": "Supprimer « {name} » et déplacer son contenu ({count}) vers Non classés ?",
+    "cancel": "Annuler",
+    "assign": "Déplacer {name} vers un espace",
+    "followProject": "Suivre le projet associé",
+    "archivedOnly": "Cet espace ne contient que des conversations archivées.",
+    "noConversations": "Ce projet ne contient encore aucune conversation.",
+    "refreshing": "Actualisation…",
+    "retry": "Réessayer",
+    "create": "Créer",
+    "untitledConversation": "Conversation sans titre",
+    "partialConversations": "Certaines conversations n’ont pas pu être actualisées.",
+    "staleDirectory": "Certains projets ou conversations n’ont pas pu être actualisés. Les dernières données disponibles sont affichées.",
+    "saving": "Enregistrement…",
+    "display": "Affichage",
+    "includeArchived": "Inclure les éléments archivés",
+    "showEmptyProjects": "Afficher les projets vides",
+    "disconnected": "Connexion à Espaces impossible. Réduisez la section, puis rouvrez-la.",
+    "UNSUPPORTED_CAPABILITY": "Il manque à cette version de Cindy les fonctionnalités de projet nécessaires.",
+    "PERMISSION_DENIED": "Cindy n’a pas accordé les autorisations requises. Vérifiez les autorisations de l’extension et réessayez.",
+    "HOST_NOT_READY": "Impossible de joindre Cindy. Réessayez.",
+    "TARGET_UNAVAILABLE": "Ce projet ou cette conversation n’est plus disponible.",
+    "INVALID_PARAMS": "La sélection a changé. Actualisez et réessayez.",
+    "STORAGE_UNAVAILABLE": "Impossible de lire ou d’enregistrer les espaces. Actualisez pour vérifier leur état.",
+    "STORAGE_FULL": "Le stockage des espaces est plein. Retirez certaines affectations.",
+    "STORAGE_FORMAT": "Impossible de lire les données des espaces.",
+    "GROUP_CHANGED": "Les espaces ont été modifiés ailleurs. Actualisez avant d’enregistrer.",
+    "GROUP_NOT_EMPTY": "Cet espace contient encore des projets ou des conversations. Déplacez-les vers Non classés avant de le supprimer.",
+    "GROUP_EXISTS": "Ce nom d’espace est déjà utilisé ou réservé.",
+    "INVALID_GROUP_NAME": "Saisissez un nom d’espace de 1 à 60 caractères.",
+    "OPEN_UNAVAILABLE": "Cette version de Cindy ne peut pas encore ouvrir de conversations depuis l’extension."
+  },
+  "de": {
+    "title": "Bereiche",
+    "newSpace": "Bereich erstellen",
+    "refresh": "Aktualisieren",
+    "displaySettings": "Anzeigeeinstellungen",
+    "connecting": "Verbindung mit Cindy wird hergestellt…",
+    "ungrouped": "Nicht zugeordnet",
+    "manage": "{name} verwalten",
+    "delete": "Löschen",
+    "emptySpace": "Dieser Bereich ist leer.",
+    "allGrouped": "Alle Projekte und Unterhaltungen sind Bereichen zugeordnet.",
+    "loading": "Wird geladen…",
+    "spaceName": "Bereichsname",
+    "confirmDelete": "„{name}“ löschen und den Inhalt ({count}) nach „Nicht zugeordnet“ verschieben?",
+    "cancel": "Abbrechen",
+    "assign": "{name} einem Bereich zuordnen",
+    "followProject": "Dem Projekt folgen",
+    "archivedOnly": "Nur archivierte Unterhaltungen vorhanden.",
+    "noConversations": "Dieses Projekt enthält noch keine Unterhaltungen.",
+    "refreshing": "Wird aktualisiert…",
+    "retry": "Erneut versuchen",
+    "create": "Erstellen",
+    "untitledConversation": "Unterhaltung ohne Titel",
+    "partialConversations": "Einige Unterhaltungen konnten nicht aktualisiert werden.",
+    "staleDirectory": "Einige Projekte oder Unterhaltungen konnten nicht aktualisiert werden. Die zuletzt verfügbaren Daten werden angezeigt.",
+    "saving": "Wird gespeichert…",
+    "display": "Anzeige",
+    "includeArchived": "Archivierte Einträge einbeziehen",
+    "showEmptyProjects": "Leere Projekte anzeigen",
+    "disconnected": "Keine Verbindung zu „Bereiche“. Klappe den Abschnitt zu und wieder auf.",
+    "UNSUPPORTED_CAPABILITY": "Dieser Cindy-Version fehlen die erforderlichen Projektfunktionen.",
+    "PERMISSION_DENIED": "Cindy hat die erforderlichen Berechtigungen nicht erteilt. Prüfe die Plugin-Berechtigungen und versuche es erneut.",
+    "HOST_NOT_READY": "Cindy ist nicht erreichbar. Versuche es erneut.",
+    "TARGET_UNAVAILABLE": "Dieses Projekt oder diese Unterhaltung ist nicht mehr verfügbar.",
+    "INVALID_PARAMS": "Die Auswahl hat sich geändert. Aktualisiere und versuche es erneut.",
+    "STORAGE_UNAVAILABLE": "Die Bereiche konnten nicht gelesen oder gespeichert werden. Aktualisiere, um ihren Zustand zu prüfen.",
+    "STORAGE_FULL": "Der Speicher für Bereiche ist voll. Entferne einige Zuordnungen.",
+    "STORAGE_FORMAT": "Die Bereichsdaten konnten nicht gelesen werden.",
+    "GROUP_CHANGED": "Bereiche wurden an anderer Stelle geändert. Aktualisiere vor dem Speichern.",
+    "GROUP_NOT_EMPTY": "Dieser Bereich enthält noch Projekte oder Unterhaltungen. Verschiebe sie vor dem Löschen nach „Nicht zugeordnet“.",
+    "GROUP_EXISTS": "Dieser Bereichsname ist bereits vergeben oder reserviert.",
+    "INVALID_GROUP_NAME": "Gib einen Bereichsnamen mit 1–60 Zeichen ein.",
+    "OPEN_UNAVAILABLE": "Diese Cindy-Version kann noch keine Unterhaltungen aus dem Plugin öffnen."
+  },
+  "pt-PT": {
+    "title": "Espaços",
+    "newSpace": "Criar espaço",
+    "refresh": "Atualizar",
+    "displaySettings": "Opções de visualização",
+    "connecting": "A ligar ao Cindy…",
+    "ungrouped": "Sem grupo",
+    "manage": "Gerir {name}",
+    "delete": "Eliminar",
+    "emptySpace": "Este espaço está vazio.",
+    "allGrouped": "Todos os projetos e conversas estão em espaços.",
+    "loading": "A carregar…",
+    "spaceName": "Nome do espaço",
+    "confirmDelete": "Eliminar «{name}» e mover os seus itens ({count}) para Sem grupo?",
+    "cancel": "Cancelar",
+    "assign": "Mover {name} para um espaço",
+    "followProject": "Seguir o projeto associado",
+    "archivedOnly": "Só existem conversas arquivadas.",
+    "noConversations": "Este projeto ainda não tem conversas.",
+    "refreshing": "A atualizar…",
+    "retry": "Tentar novamente",
+    "create": "Criar",
+    "untitledConversation": "Conversa sem título",
+    "partialConversations": "Não foi possível atualizar algumas conversas.",
+    "staleDirectory": "Não foi possível atualizar alguns projetos ou conversas. São apresentados os últimos dados disponíveis.",
+    "saving": "A guardar…",
+    "display": "Mostrar",
+    "includeArchived": "Incluir arquivados",
+    "showEmptyProjects": "Mostrar projetos vazios",
+    "disconnected": "Não foi possível ligar aos Espaços. Feche e volte a abrir a secção.",
+    "UNSUPPORTED_CAPABILITY": "Esta versão do Cindy não tem as funcionalidades de projeto necessárias.",
+    "PERMISSION_DENIED": "O Cindy não concedeu as permissões necessárias. Verifique as permissões do suplemento e tente novamente.",
+    "HOST_NOT_READY": "Não foi possível contactar o Cindy. Tente novamente.",
+    "TARGET_UNAVAILABLE": "Este projeto ou conversa já não está disponível.",
+    "INVALID_PARAMS": "A seleção mudou. Atualize e tente novamente.",
+    "STORAGE_UNAVAILABLE": "Não foi possível ler ou guardar os espaços. Atualize para verificar o estado atual.",
+    "STORAGE_FULL": "O armazenamento de espaços está cheio. Remova algumas associações.",
+    "STORAGE_FORMAT": "Não foi possível ler estes dados de espaços.",
+    "GROUP_CHANGED": "Os espaços foram alterados noutro local. Atualize antes de guardar.",
+    "GROUP_NOT_EMPTY": "Este espaço ainda contém projetos ou conversas. Mova-os para Sem grupo antes de o eliminar.",
+    "GROUP_EXISTS": "Este nome de espaço já está em uso ou está reservado.",
+    "INVALID_GROUP_NAME": "Introduza um nome de espaço com 1 a 60 caracteres.",
+    "OPEN_UNAVAILABLE": "Esta versão do Cindy ainda não permite abrir conversas a partir do suplemento."
+  },
+  "pt-BR": {
+    "title": "Espaços",
+    "newSpace": "Criar espaço",
+    "refresh": "Atualizar",
+    "displaySettings": "Opções de exibição",
+    "connecting": "Conectando ao Cindy…",
+    "ungrouped": "Sem grupo",
+    "manage": "Gerenciar {name}",
+    "delete": "Excluir",
+    "emptySpace": "Este espaço está vazio.",
+    "allGrouped": "Todos os projetos e conversas estão em espaços.",
+    "loading": "Carregando…",
+    "spaceName": "Nome do espaço",
+    "confirmDelete": "Excluir “{name}” e mover seus itens ({count}) para Sem grupo?",
+    "cancel": "Cancelar",
+    "assign": "Mover {name} para um espaço",
+    "followProject": "Seguir o projeto associado",
+    "archivedOnly": "Só há conversas arquivadas.",
+    "noConversations": "Este projeto ainda não tem conversas.",
+    "refreshing": "Atualizando…",
+    "retry": "Tentar novamente",
+    "create": "Criar",
+    "untitledConversation": "Conversa sem título",
+    "partialConversations": "Algumas conversas não puderam ser atualizadas.",
+    "staleDirectory": "Alguns projetos ou conversas não puderam ser atualizados. Exibindo os últimos dados disponíveis.",
+    "saving": "Salvando…",
+    "display": "Exibição",
+    "includeArchived": "Incluir arquivados",
+    "showEmptyProjects": "Mostrar projetos vazios",
+    "disconnected": "Não foi possível conectar aos Espaços. Recolha a seção e abra-a novamente.",
+    "UNSUPPORTED_CAPABILITY": "Esta versão do Cindy não tem os recursos de projeto necessários.",
+    "PERMISSION_DENIED": "O Cindy não concedeu as permissões necessárias. Verifique as permissões do plugin e tente novamente.",
+    "HOST_NOT_READY": "Não foi possível conectar ao Cindy. Tente novamente.",
+    "TARGET_UNAVAILABLE": "Este projeto ou conversa não está mais disponível.",
+    "INVALID_PARAMS": "A seleção mudou. Atualize e tente novamente.",
+    "STORAGE_UNAVAILABLE": "Não foi possível ler ou salvar os espaços. Atualize para verificar o estado atual.",
+    "STORAGE_FULL": "O armazenamento de espaços está cheio. Remova algumas associações.",
+    "STORAGE_FORMAT": "Não foi possível ler os dados dos espaços.",
+    "GROUP_CHANGED": "Os espaços foram alterados em outro lugar. Atualize antes de salvar.",
+    "GROUP_NOT_EMPTY": "Este espaço ainda contém projetos ou conversas. Mova-os para Sem grupo antes de excluí-lo.",
+    "GROUP_EXISTS": "Este nome de espaço já está em uso ou está reservado.",
+    "INVALID_GROUP_NAME": "Insira um nome de espaço com 1 a 60 caracteres.",
+    "OPEN_UNAVAILABLE": "Esta versão do Cindy ainda não consegue abrir conversas pelo plugin."
+  },
+  "zh-Hans-x-lzh": {
+    "title": "空间",
+    "newSpace": "置空间",
+    "refresh": "更新",
+    "displaySettings": "显列之设",
+    "connecting": "方接 Cindy…",
+    "ungrouped": "未分组",
+    "manage": "理 {name}",
+    "delete": "删",
+    "emptySpace": "此空间尚空。",
+    "allGrouped": "诸项目与会话皆已归入空间。",
+    "loading": "方读…",
+    "spaceName": "空间之名",
+    "confirmDelete": "删「{name}」，其 {count} 项将归未分组。",
+    "cancel": "罢",
+    "assign": "移 {name} 入空间",
+    "followProject": "从所属项目",
+    "archivedOnly": "惟有归档会话。",
+    "noConversations": "此项目尚无会话。",
+    "refreshing": "方更新…",
+    "retry": "再试",
+    "create": "置",
+    "untitledConversation": "无题会话",
+    "partialConversations": "部分会话尚未更新。",
+    "staleDirectory": "部分项目或会话尚未更新，仍列前次所得。",
+    "saving": "方存…",
+    "display": "显列",
+    "includeArchived": "兼列归档",
+    "showEmptyProjects": "列空项目",
+    "disconnected": "未能接空间，请合而复启。",
+    "UNSUPPORTED_CAPABILITY": "此版 Cindy 无所需之项目功能。",
+    "PERMISSION_DENIED": "Cindy 未授所需之权，请核插件权限而再试。",
+    "HOST_NOT_READY": "暂不能接 Cindy，请再试。",
+    "TARGET_UNAVAILABLE": "此项目或会话已不可用。",
+    "INVALID_PARAMS": "所选已变，请更新而再试。",
+    "STORAGE_UNAVAILABLE": "空间暂不能读或存，请更新以察其状。",
+    "STORAGE_FULL": "空间之存已满，可先撤若干归属。",
+    "STORAGE_FORMAT": "此空间之资料不可读。",
+    "GROUP_CHANGED": "空间已于别处更易，请先更新而后存。",
+    "GROUP_NOT_EMPTY": "此空间尚有项目或会话，先归未分组而后删。",
+    "GROUP_EXISTS": "空间之名已有，或为保留之名。",
+    "INVALID_GROUP_NAME": "请输入一至六十字之空间名。",
+    "OPEN_UNAVAILABLE": "此版 Cindy 尚不能由插件启会话。"
+  },
+  "zh-Hant-x-lzh": {
+    "title": "空間",
+    "newSpace": "置空間",
+    "refresh": "更新",
+    "displaySettings": "顯列之設",
+    "connecting": "方接 Cindy…",
+    "ungrouped": "未分組",
+    "manage": "理 {name}",
+    "delete": "刪",
+    "emptySpace": "此空間尚空。",
+    "allGrouped": "諸專案與會話皆已歸入空間。",
+    "loading": "方讀…",
+    "spaceName": "空間之名",
+    "confirmDelete": "刪「{name}」，其 {count} 項將歸未分組。",
+    "cancel": "罷",
+    "assign": "移 {name} 入空間",
+    "followProject": "從所屬專案",
+    "archivedOnly": "惟有封存會話。",
+    "noConversations": "此專案尚無會話。",
+    "refreshing": "方更新…",
+    "retry": "再試",
+    "create": "置",
+    "untitledConversation": "無題會話",
+    "partialConversations": "部分會話尚未更新。",
+    "staleDirectory": "部分專案或會話尚未更新，仍列前次所得。",
+    "saving": "方存…",
+    "display": "顯列",
+    "includeArchived": "兼列封存",
+    "showEmptyProjects": "列空專案",
+    "disconnected": "未能接空間，請合而復啟。",
+    "UNSUPPORTED_CAPABILITY": "此版 Cindy 無所需之專案功能。",
+    "PERMISSION_DENIED": "Cindy 未授所需之權，請核外掛權限而再試。",
+    "HOST_NOT_READY": "暫不能接 Cindy，請再試。",
+    "TARGET_UNAVAILABLE": "此專案或會話已不可用。",
+    "INVALID_PARAMS": "所選已變，請更新而再試。",
+    "STORAGE_UNAVAILABLE": "空間暫不能讀或存，請更新以察其狀。",
+    "STORAGE_FULL": "空間之存已滿，可先撤若干歸屬。",
+    "STORAGE_FORMAT": "此空間之資料不可讀。",
+    "GROUP_CHANGED": "空間已於別處更易，請先更新而後存。",
+    "GROUP_NOT_EMPTY": "此空間尚有專案或會話，先歸未分組而後刪。",
+    "GROUP_EXISTS": "空間之名已有，或為保留之名。",
+    "INVALID_GROUP_NAME": "請輸入一至六十字之空間名。",
+    "OPEN_UNAVAILABLE": "此版 Cindy 尚不能由外掛啟會話。"
+  }
+}
+</script>
+<script type="module">
+const get = id => document.getElementById(id);
+const feedback = get('feedback');
+const createButton = get('create');
+const refreshButton = get('refresh');
+const settingsButton = get('settings');
+const activity = get('activity');
+const tree = get('tree');
+const createSlot = get('create-slot');
+const menuLayer = get('menu-layer');
+const lifetime = new AbortController();
+const collapsedSpaces = new Set();
+const openProjects = new Map();
+const projectTaskRows = new Map();
+const sessionRows = new Map();
+const translations = JSON.parse(get('translations').textContent);
+let locale = 'en';
+let orderNames = new Intl.Collator(locale, { numeric: true });
+let formatCount = new Intl.NumberFormat(locale);
+const t = (key, values = {}) => (translations[locale][key] ?? translations.en[key])
+  .replace(/\{(\w+)\}/g, (placeholder, name) => values[name] ?? placeholder);
+const supportedLocale = value => Object.hasOwn(translations, value) ? value : 'en';
+let app;
+let state = null;
+let projects = new Map();
+let standalone = new Map();
+let counts = {};
+let loaded = false;
+let refreshing = false;
+let busy = false;
+let connected = false;
+let renaming = null;
+let creating = false;
+let newSpaceName = '';
+let feedbackKey = '';
+let lastSave = null;
+const filters = { archived: false, emptyProjects: false };
+
+const el = (tag, className = '', text = '') => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+};
+
+function buttonArg(options) {
+  const node = el('button', options.className ?? '', options.text ?? '');
+  node.type = options.type ?? 'button';
+  if (options.key) node.dataset.focusKey = options.key;
+  node.disabled = options.disabled ?? busy;
+  if (options.label) node.setAttribute('aria-label', options.label);
+  if (options.title) node.title = options.title;
+  if (options.onClick) node.onclick = options.onClick;
+  return node;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(path, size = 15) {
+  const node = document.createElementNS(SVG, 'svg');
+  node.setAttribute('viewBox', '0 0 24 24');
+  node.setAttribute('width', String(size));
+  node.setAttribute('height', String(size));
+  node.setAttribute('fill', 'none');
+  node.setAttribute('stroke', 'currentColor');
+  node.setAttribute('stroke-width', '1.8');
+  node.setAttribute('stroke-linecap', 'round');
+  node.setAttribute('stroke-linejoin', 'round');
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = path;
+  return node;
+}
+const ICON = {
+  folder: () => svg('<path d="M3 7.2V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.4a2 2 0 0 0-2-2h-6l-2-2.2H5a2 2 0 0 0-2 2Z"/>'),
+  folderOpen: () => svg('<path d="M3 9.5V17a2 2 0 0 0 2 2h13.2a2 2 0 0 0 1.9-1.4l1.6-5.1a1.2 1.2 0 0 0-1.1-1.6H6.2a2 2 0 0 0-1.9 1.4L3 16"/><path d="M3 9.5V7.2a2 2 0 0 1 2-2h4.2l2 2.2H17a2 2 0 0 1 2 2v.1"/>'),
+  chat: () => svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.2V16H6.5A2.5 2.5 0 0 1 4 13.5Z"/>'),
+  spaceOpen: () => svg('<path d="M12 3.5 3.5 8 12 12.5 20.5 8 12 3.5Z"/><path d="M3.5 12.2 12 16.7l8.5-4.5"/><path d="M3.5 16.4 12 20.9l8.5-4.5"/>'),
+  spaceClosed: () => svg('<path d="M12 6 4 10 12 14 20 10 12 6Z"/><path d="M4 14.2 12 18.2l8-4"/>'),
+  more: () => svg('<circle cx="5.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>', 16),
+  check: () => svg('<path d="M5 12.5 9.5 17 19 7"/>', 14),
+  plus: () => svg('<path d="M12 5v14M5 12h14"/>', 16),
+  refresh: () => svg('<path d="M20 11.5a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5V10h-5.5"/>', 15),
+  sliders: () => svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', 15),
+};
+
+function message(key = '', error = false) {
+  feedbackKey = key;
+  feedback.textContent = key ? t(key) : '';
+  feedback.dataset.error = String(error);
+}
+const errorKey = error => Object.hasOwn(translations.en, error?.code) ? error.code : 'HOST_NOT_READY';
+
+async function call(name, args = {}, signal = lifetime.signal) {
+  const reply = await app.callServerTool({ name, arguments: args }, {
+    timeout: 30 * 60 * 1000, maxTotalTimeout: 30 * 60 * 1000, signal,
+  });
+  const data = reply._meta?.projectGroups;
+  if (reply.isError || !data) {
+    throw Object.assign(new Error('Plugin tool failed'), {
+      code: reply.content?.find(block => block.type === 'text')?.text,
+    });
+  }
+  return data;
+}
+
+function syncHostContext() {
+  const context = app.getHostContext() ?? {};
+  document.documentElement.style.colorScheme = context.theme || 'light dark';
+  for (const [key, value] of Object.entries(context.styles?.variables ?? {})) {
+    if (key.startsWith('--') && typeof value === 'string') document.documentElement.style.setProperty(key, value);
+  }
+  const requested = context.locale?.endsWith('-x-lzh') ? context.locale : context.uiLocale ?? context.locale;
+  const next = supportedLocale(requested);
+  if (locale === next) return;
+  locale = next;
+  orderNames = new Intl.Collator(locale, { numeric: true });
+  formatCount = new Intl.NumberFormat(locale);
+  closeMenu();
+  renderLabels();
+  render();
+}
+
+function renderLabels() {
+  document.documentElement.lang = locale;
+  document.title = t('title');
+  createButton.title = t('newSpace');
+  createLabel.textContent = createButton.title;
+  for (const [button, key] of [[refreshButton, 'refresh'], [settingsButton, 'displaySettings']]) {
+    button.title = t(key);
+    button.setAttribute('aria-label', button.title);
+  }
+  feedback.textContent = feedbackKey ? t(feedbackKey) : '';
+}
+
+const entryOf = key => state?.items.find(entry => entry[0] === key);
+const projectSpace = key => entryOf(key)?.[1] ?? '';
+const sessionSpace = (key, parent) => entryOf(key)?.[1] ?? (parent ? projectSpace(parent) : '');
+
+let dismissMenu;
+function closeMenu() {
+  dismissMenu?.();
+  dismissMenu = undefined;
+  menuLayer.replaceChildren();
+}
+
+function openMenu(trigger, build) {
+  closeMenu();
+  trigger.setAttribute('aria-expanded', 'true');
+  const menu = el('div', 'menu');
+  menu.setAttribute('role', 'menu');
+  build(menu);
+  menuLayer.append(menu);
+  const rect = trigger.getBoundingClientRect();
+  menu.style.left = `${Math.max(6, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 6))}px`;
+  menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 6)}px`;
+  dismissMenu = () => {
+    trigger.removeAttribute('aria-expanded');
+    document.removeEventListener('pointerdown', dismiss, true);
+    document.removeEventListener('keydown', onKey, true);
+  };
+  const dismiss = event => {
+    if (menu.contains(event.target) || trigger.contains(event.target)) return;
+    closeMenu();
+  };
+  const onKey = event => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    closeMenu();
+    trigger.focus({ preventScroll: true });
+  };
+  document.addEventListener('pointerdown', dismiss, true);
+  document.addEventListener('keydown', onKey, true);
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function menuItem(menu, label, onSelect, options = {}) {
+  const item = buttonArg({
+    className: `menu-item${options.danger ? ' danger' : ''}`,
+    onClick: () => { closeMenu(); void onSelect(); },
+  });
+  item.setAttribute('role', 'menuitem');
+  const mark = el('span', 'check');
+  if (options.checked) mark.append(ICON.check());
+  item.append(mark, el('span', 'name', label));
+  menu.append(item);
+}
+
+function menuToggle(menu, label, checked, onChange) {
+  const item = buttonArg({ className: 'menu-item', onClick: () => {} });
+  item.setAttribute('role', 'menuitemcheckbox');
+  item.setAttribute('aria-checked', String(checked));
+  const mark = el('span', 'check');
+  if (checked) mark.append(ICON.check());
+  item.append(mark, el('span', 'name', label));
+  item.onclick = () => {
+    const next = item.getAttribute('aria-checked') !== 'true';
+    item.setAttribute('aria-checked', String(next));
+    mark.replaceChildren(...(next ? [ICON.check()] : []));
+    onChange(next);
+  };
+  menu.append(item);
+}
+
+const sessionIsVisible = row => filters.archived || !row.archived;
+
+function projectIsVisible(project) {
+  const entry = counts[project.key];
+  if (!entry) return true;
+  if (entry.all === 0) return filters.emptyProjects;
+  return filters.archived || entry.active > 0;
+}
+
+const rowContainers = new Set(['space', 'item', 'collapse', 'collapse-inner', 'rows', 'tasks']);
+const renderKey = node => node.dataset.renderKey ?? node.dataset.focusKey ?? node.className;
+
+function syncChildren(parent, desired) {
+  const current = new Map([...parent.children].map(node => [renderKey(node), node]));
+  let cursor = parent.firstElementChild;
+  for (const next of desired) {
+    const before = current.get(renderKey(next));
+    let node = next;
+    if (before?.isEqualNode(next)) node = before;
+    else if (before && before.className === next.className && rowContainers.has(next.className)) {
+      for (const name of before.getAttributeNames()) if (!next.hasAttribute(name)) before.removeAttribute(name);
+      for (const name of next.getAttributeNames()) {
+        const value = next.getAttribute(name);
+        if (before.getAttribute(name) !== value) before.setAttribute(name, value);
+      }
+      syncChildren(before, [...next.children]);
+      node = before;
+    }
+    if (node !== cursor) parent.insertBefore(node, cursor);
+    cursor = node.nextElementSibling;
+  }
+  while (cursor) {
+    const next = cursor.nextElementSibling;
+    cursor.remove();
+    cursor = next;
+  }
+}
+
+function render(focusKey = document.activeElement?.dataset?.focusKey) {
+  createButton.disabled = !state || busy;
+  refreshButton.disabled = !connected || busy || refreshing;
+  settingsButton.disabled = !connected || busy;
+  if (!activity.firstChild) activity.append(el('span', 'spinner'));
+  activity.dataset.idle = String(loaded && !refreshing);
+  if (!state) return;
+  syncChildren(createSlot, creating ? [renderCreate()] : []);
+  syncChildren(tree, [...state.spaces, { id: '', name: t('ungrouped') }].map(renderSpace));
+  // Rows that were just opened animate from closed to open on the next frame.
+  requestAnimationFrame(() => {
+    for (const node of document.querySelectorAll('[data-animate-open]')) {
+      delete node.dataset.animateOpen;
+      node.dataset.open = 'true';
+    }
+  });
+  if (!focusKey) return;
+  const next = [...document.querySelectorAll('[data-focus-key]')].find(node => node.dataset.focusKey === focusKey);
+  if (next && !next.disabled && next !== document.activeElement) next.focus({ preventScroll: true });
+}
+
+function collapse(open, className = '') {
+  const outer = el('div', `collapse${className ? ` ${className}` : ''}`);
+  outer.dataset.open = String(open);
+  const inner = el('div', 'collapse-inner');
+  outer.append(inner);
+  return { outer, inner };
+}
+
+function renderSpace(space) {
+  const collapsed = collapsedSpaces.has(space.id);
+  const here = [...projects.values()].filter(project => projectSpace(project.key) === space.id && projectIsVisible(project));
+  const moved = [...sessionRows.values()].filter(row => sessionIsVisible(row) && row.parent
+    && entryOf(row.key) && sessionSpace(row.key, row.parent) === space.id
+    && projectSpace(row.parent) !== space.id);
+  const loose = [...standalone.values()].filter(row => sessionIsVisible(row) && sessionSpace(row.key, null) === space.id);
+  const items = [...here.map(project => ({ kind: 'project', project })),
+    ...moved.map(row => ({ kind: 'session', row })),
+    ...loose.map(row => ({ kind: 'session', row }))]
+    .sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'project' ? -1 : 1;
+      return orderNames.compare(a.kind === 'project' ? a.project.name : a.row.title,
+        b.kind === 'project' ? b.project.name : b.row.title);
+    });
+
+  const section = el('section', 'space');
+  section.dataset.renderKey = 'space:' + space.id;
+  section.setAttribute('aria-label', space.name);
+  const head = el('div', 'space-head');
+  const isRenaming = renaming?.spaceId === space.id;
+  const toggle = buttonArg({
+    className: 'space-toggle', key: `space:${space.id}`,
+    onClick: () => {
+      if (isRenaming) return;
+      const next = !collapsedSpaces.has(space.id);
+      if (next) collapsedSpaces.add(space.id); else collapsedSpaces.delete(space.id);
+      toggle.setAttribute('aria-expanded', String(!next));
+      toggle.closest('.space').querySelector('.collapse')?.setAttribute('data-open', String(!next));
+      toggle.querySelector('.space-icon')?.replaceChildren(next ? ICON.spaceClosed() : ICON.spaceOpen());
+    },
+  });
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  const count = formatCount.format(items.length);
+  toggle.title = `${space.name} · ${count}`;
+  const icon = el('span', 'space-icon');
+  icon.append(collapsed ? ICON.spaceClosed() : ICON.spaceOpen());
+  toggle.append(icon);
+  if (isRenaming) toggle.append(renderRename(space));
+  else {
+    const name = el('span', 'name', space.name);
+    name.ondblclick = event => {
+      event.stopPropagation();
+      if (space.id) { renaming = { spaceId: space.id, value: space.name }; render('space-name'); }
+    };
+    toggle.append(name, el('span', 'count', count));
+  }
+  head.append(toggle);
+  if (space.id) {
+    const more = buttonArg({
+      className: 'more', key: `manage:${space.id}`, label: t('manage', { name: space.name }),
+      onClick: event => {
+        event.stopPropagation();
+        openMenu(more, menu => {
+          menuItem(menu, t('delete'), () => {
+            if (items.length) editorDelete(space, items.length);
+            else void save({ action: 'remove', groupId: space.id, releaseItems: true });
+          }, { danger: true });
+        });
+      },
+    });
+    more.append(ICON.more());
+    more.style.opacity = '';
+    head.append(more);
+  }
+  section.append(head);
+  const body = collapse(!collapsed);
+  const list = el('div', 'rows');
+  if (!items.length) list.append(el('p', 'empty', t(space.id ? 'emptySpace' : loaded ? 'allGrouped' : 'loading')));
+  for (const item of items) list.append(item.kind === 'project' ? renderProject(item.project) : renderSessionRow(item.row));
+  body.inner.append(list);
+  section.append(body.outer);
+  return section;
+}
+
+function renderRename(space) {
+  const input = el('input');
+  input.id = 'space-name';
+  input.maxLength = 60;
+  input.value = renaming.value;
+  input.disabled = busy;
+  input.dataset.focusKey = 'space-name';
+  input.setAttribute('aria-label', t('spaceName'));
+  input.oninput = () => { renaming.value = input.value; };
+  input.onclick = event => event.stopPropagation();
+  input.ondblclick = event => event.stopPropagation();
+  const commit = () => {
+    if (busy) return;
+    const name = renaming.value.trim();
+    renaming = null;
+    if (!name || name === space.name) { render(); return; }
+    void save({ action: 'rename', groupId: space.id, name });
+  };
+  input.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); commit(); }
+    if (event.key === 'Escape') { event.preventDefault(); renaming = null; render(); }
+  };
+  input.onblur = commit;
+  requestAnimationFrame(() => { input.focus({ preventScroll: true }); input.select(); });
+  return input;
+}
+
+function editorDelete(space, count) {
+  openConfirm(t('confirmDelete', { name: space.name, count: formatCount.format(count) }), t('delete'), () => {
+    void save({ action: 'remove', groupId: space.id, releaseItems: true });
+  });
+}
+
+function openConfirm(text, confirmLabel, onConfirm) {
+  const scrim = el('div', 'confirm');
+  const panel = el('div', 'confirm-panel');
+  panel.append(el('p', '', text));
+  const actions = el('div', 'confirm-actions');
+  actions.append(buttonArg({ className: '', text: t('cancel'), onClick: () => scrim.remove() }));
+  actions.append(buttonArg({ className: 'danger', text: confirmLabel, onClick: () => { scrim.remove(); onConfirm(); } }));
+  panel.append(actions);
+  scrim.append(panel);
+  scrim.onclick = event => { if (event.target === scrim) scrim.remove(); };
+  menuLayer.append(scrim);
+  actions.lastChild.focus({ preventScroll: true });
+}
+
+function renderProject(project) {
+  const wrapper = el('div', 'item');
+  wrapper.dataset.renderKey = project.key;
+  const detail = openProjects.get(project.key);
+  const expanded = Boolean(detail) && !detail.collapsed;
+  const row = buttonArg({
+    className: 'row project', key: `project:${project.key}`, title: project.ref,
+    onClick: () => {
+      const current = openProjects.get(project.key);
+      if (!current || current.collapsed) { void loadTasks(project, true); return; }
+      current.collapsed = true;
+      render();
+    },
+  });
+  row.setAttribute('aria-expanded', String(expanded));
+  const icon = el('span', 'icon');
+  icon.append(expanded ? ICON.folderOpen() : ICON.folder());
+  row.append(icon, el('span', 'label', project.name));
+  const lamp = projectLamp(detail);
+  if (lamp) row.append(el('span', `dot ${lamp}`));
+  row.append(spaceMenuTrigger(`assign:${project.key}`, project.name, menu => {
+    const current = projectSpace(project.key);
+    menuItem(menu, t('ungrouped'), () => save({ action: 'assign', key: project.key, groupId: '' }), { checked: current === '' });
+    if (state.spaces.length) {
+      menu.append(el('div', 'menu-sep'));
+      for (const space of state.spaces) {
+        menuItem(menu, space.name, () => save({ action: 'assign', key: project.key, groupId: space.id }),
+          { checked: current === space.id });
+      }
+    }
+  }));
+  wrapper.append(row);
+  if (detail) {
+    const body = collapse(expanded);
+    body.inner.append(renderTasks(project, detail));
+    if (detail.justOpened) { body.outer.dataset.open = 'false'; body.outer.dataset.animateOpen = 'true'; detail.justOpened = false; }
+    wrapper.append(body.outer);
+  }
+  return wrapper;
+}
+
+const LAMP_ORDER = ['error', 'awaiting', 'running', 'done'];
+/** Same precedence as the native project row: error, then awaiting, then running. */
+function projectLamp(detail) {
+  const rows = detail?.rows;
+  if (!rows || !rows.length) return '';
+  for (const status of LAMP_ORDER) if (rows.some(row => row.status === status)) return status;
+  return '';
+}
+
+function spaceMenuTrigger(key, label, build) {
+  const trigger = buttonArg({
+    className: 'more', key, label: t('assign', { name: label }),
+    onClick: event => { event.stopPropagation(); openMenu(trigger, build); },
+  });
+  trigger.append(ICON.more());
+  return trigger;
+}
+
+function renderSessionRow(row) {
+  const detail = row.detail ?? (row.detail = { opening: null, openError: '' });
+  const title = row.title || t('untitledConversation');
+  const wrapper = el('div', 'item');
+  wrapper.dataset.renderKey = row.key;
+  const line = buttonArg({
+    className: 'row', key: `session:${row.key}`, title,
+    onClick: () => void openConversation(sessionRows.get(row.key) ?? row),
+  });
+  if (row.archived) line.classList.add('archived');
+  const chat = el('span', 'icon');
+  chat.append(ICON.chat());
+  line.append(chat, el('span', 'label', title));
+  if (row.status && row.status !== 'idle') line.append(el('span', `dot ${row.status}`));
+  line.append(spaceMenuTrigger(`assign:${row.key}`, title, menu => {
+    const own = entryOf(row.key);
+    const parent = (sessionRows.get(row.key) ?? row).parent;
+    if (parent) {
+      menuItem(menu, t('followProject'), () => save({ action: 'assign', key: row.key, inherit: true }), { checked: !own });
+      menu.append(el('div', 'menu-sep'));
+    }
+    menuItem(menu, t('ungrouped'), () => save({ action: 'assign', key: row.key, groupId: '', parent }),
+      { checked: own?.[1] === '' });
+    if (state.spaces.length) {
+      menu.append(el('div', 'menu-sep'));
+      for (const space of state.spaces) {
+        menuItem(menu, space.name, () => save({ action: 'assign', key: row.key, groupId: space.id, parent }),
+          { checked: own?.[1] === space.id });
+      }
+    }
+  }));
+  wrapper.append(line);
+  if (detail.openError) wrapper.append(el('p', 'empty problem', t(detail.openError)));
+  return wrapper;
+}
+
+function renderTasks(project, detail) {
+  const list = el('div', 'tasks');
+  const rows = detail.rows?.filter(sessionIsVisible);
+  if (rows?.length) {
+    for (const row of rows) {
+      if (!entryOf(row.key) || entryOf(row.key)[1] === projectSpace(project.key)) list.append(renderSessionRow(row));
+    }
+  } else if (rows && !detail.error) {
+    list.append(el('p', 'empty', t(detail.rows.length ? 'archivedOnly' : 'noConversations')));
+  }
+  if (detail.loading) {
+    const row = el('p', 'empty task-progress');
+    row.append(el('span', 'spinner'), el('span', '', t(detail.rows ? 'refreshing' : 'loading')));
+    list.append(row);
+  }
+  if (detail.error) {
+    list.append(el('p', 'empty problem', t(detail.error)));
+    list.append(buttonArg({ className: 'manage', key: `retry:${project.key}`, text: t('retry'), disabled: false, onClick: () => void loadTasks(project) }));
+  }
+  return list;
+}
+
+function renderCreate() {
+  const form = el('form', 'editor');
+  const input = el('input');
+  input.id = 'space-name';
+  input.maxLength = 60;
+  input.required = true;
+  input.dataset.focusKey = 'space-name';
+  input.value = newSpaceName;
+  input.setAttribute('aria-label', t('spaceName'));
+  input.oninput = () => { newSpaceName = input.value; };
+  const finish = ok => {
+    if (!ok) { creating = false; newSpaceName = ''; render(); return; }
+    const name = input.value.trim();
+    if (!name) return;
+    creating = false;
+    newSpaceName = '';
+    void save({ action: 'create', name });
+  };
+  input.onkeydown = event => {
+    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+  };
+  form.append(input, buttonArg({ className: 'primary', key: 'submit-space', type: 'submit', text: t('create') }),
+    buttonArg({ className: '', key: 'cancel-editor', text: t('cancel'), onClick: () => finish(false) }));
+  form.onsubmit = event => { event.preventDefault(); finish(true); };
+  requestAnimationFrame(() => input.focus({ preventScroll: true }));
+  return form;
+}
+
+function closeProject(key) {
+  openProjects.get(key)?.controller?.abort();
+  openProjects.delete(key);
+}
+
+function applyTasks(project, tasks, partial = false) {
+  const previous = projectTaskRows.get(project.key) ?? [];
+  const rows = new Map();
+  for (const task of tasks) {
+    const key = task.key ?? sessionKeyFor(project.deviceId, task.id);
+    rows.set(key, {
+      key, title: task.title, deviceId: project.deviceId, parent: project.key,
+      archived: task.archived === true, status: task.status, ref: task.id,
+      detail: sessionRows.get(key)?.detail,
+    });
+  }
+  for (const row of previous) {
+    if (rows.has(row.key)) continue;
+    if (partial) rows.set(row.key, row);
+    else if (sessionRows.get(row.key) === row) sessionRows.delete(row.key);
+  }
+  for (const [key, row] of rows) sessionRows.set(key, row);
+  const next = [...rows.values()];
+  projectTaskRows.set(project.key, next);
+  return next;
+}
+
+async function loadTasks(project, expand = false) {
+  let detail = openProjects.get(project.key);
+  if (!detail) {
+    detail = { collapsed: false, justOpened: true, rows: projectTaskRows.get(project.key) };
+    openProjects.set(project.key, detail);
+  } else if (expand) {
+    detail.collapsed = false;
+    detail.justOpened = true;
+  }
+  if (detail.controller) { render(); return; }
+  const controller = new AbortController();
+  detail.controller = controller;
+  detail.loading = true;
+  detail.error = '';
+  render();
+  try {
+    const data = await call('read_project_tasks', { key: project.key }, controller.signal);
+    if (controller.signal.aborted || lifetime.signal.aborted) return;
+    detail.rows = applyTasks(project, data.tasks, data.partial);
+    if (data.partial) detail.error = 'partialConversations';
+  } catch (error) {
+    if (controller.signal.aborted || lifetime.signal.aborted) return;
+    if (['PERMISSION_DENIED', 'HISTORY_SCOPE_DENIED', 'REMOTE_ACCESS_REVOKED', 'REMOTE_DISABLED'].includes(error.code)) {
+      applyTasks(project, []);
+      detail.rows = undefined;
+    }
+    detail.error = errorKey(error);
+  } finally {
+    if (openProjects.get(project.key) === detail && !lifetime.signal.aborted) {
+      detail.controller = null;
+      detail.loading = false;
+      render();
+    }
+  }
+}
+
+const sessionKeyFor = (deviceId, id) => deviceId === 'local' ? `s:local:${id}` : `s:dev:${deviceId}:${id}`;
+
+async function openConversation(row) {
+  const detail = row.detail ?? (row.detail = { opening: null, openError: '' });
+  if (detail.opening) return;
+  detail.opening = row.ref;
+  detail.openError = '';
+  render();
+  try {
+    await call('open_session', { sessionId: row.ref, ...(row.deviceId !== 'local' ? { deviceId: row.deviceId } : {}) });
+  } catch (error) {
+    detail.openError = errorKey(error);
+  }
+  if (lifetime.signal.aborted) return;
+  detail.opening = null;
+  render();
+}
+
+function applyDirectory(result) {
+  counts = result.counts ?? {};
+  projects = new Map(result.projects.map(project => [project.key, project]));
+  for (const key of projectTaskRows.keys()) {
+    if (projects.has(key)) continue;
+    for (const row of projectTaskRows.get(key)) {
+      if (sessionRows.get(row.key) === row) sessionRows.delete(row.key);
+    }
+    projectTaskRows.delete(key);
+  }
+  for (const [key, row] of standalone) {
+    if (sessionRows.get(key) === row) sessionRows.delete(key);
+  }
+  const previousStandalone = standalone;
+  standalone = new Map(result.sessions.map(session => {
+    const row = { key: session.key, title: session.name, ref: session.ref, deviceId: session.deviceId,
+      parent: null, archived: session.archived === true, status: 'idle', detail: previousStandalone.get(session.key)?.detail };
+    sessionRows.set(row.key, row);
+    return [row.key, row];
+  }));
+  loaded = true;
+}
+
+async function showCachedDirectory() {
+  try {
+    const cached = await call('read_directory', { cached: true });
+    if (lifetime.signal.aborted) return;
+    state = cached.state;
+    if (cached.directory) applyDirectory(cached.directory);
+    for (const [key, tasks] of cached.tasks) {
+      const project = projects.get(key);
+      if (project) applyTasks(project, tasks);
+    }
+    render();
+  } catch {}
+}
+
+async function refresh() {
+  if (refreshing || busy) return;
+  const previousState = state;
+  refreshing = true;
+  render();
+  try {
+    const result = await call('read_directory');
+    if (lifetime.signal.aborted) return;
+    if (state === previousState) state = result.state;
+    applyDirectory(result);
+    if (!busy) message(result.stale ? 'staleDirectory' : '');
+    for (const [key, detail] of openProjects) {
+      const project = projects.get(key);
+      if (!project) closeProject(key);
+      else if (!detail.collapsed) void loadTasks(project);
+    }
+  } catch (error) {
+    if (!lifetime.signal.aborted && !busy) message(errorKey(error), true);
+  } finally {
+    refreshing = false;
+    if (!lifetime.signal.aborted) render();
+  }
+}
+
+async function save(args) {
+  if (busy || !state) return;
+  const expectedRevision = state.revision;
+  const signature = JSON.stringify([expectedRevision, args]);
+  if (lastSave?.signature !== signature) lastSave = { signature, requestId: crypto.randomUUID() };
+  const { requestId } = lastSave;
+  busy = true;
+  message('saving');
+  render();
+  try {
+    const result = await call('save_grouping', { ...args, requestId, expectedRevision });
+    if (lifetime.signal.aborted) return;
+    lastSave = null;
+    state = result.state;
+    const target = args.action === 'create' ? requestId : (args.groupId ?? '');
+    collapsedSpaces.delete(target);
+    collapsedSpaces.delete('');
+    renaming = null;
+    message();
+  } catch (error) {
+    if (!lifetime.signal.aborted) message(errorKey(error), true);
+  } finally {
+    busy = false;
+    if (!lifetime.signal.aborted) render();
+  }
+}
+
+createButton.dataset.focusKey = 'create';
+createButton.onclick = () => { creating = true; render('space-name'); };
+refreshButton.onclick = () => void refresh();
+const createLabel = el('span');
+createButton.append(ICON.plus(), createLabel);
+refreshButton.append(ICON.refresh());
+settingsButton.append(ICON.sliders());
+settingsButton.onclick = () => openMenu(settingsButton, menu => {
+  menu.append(el('div', 'menu-label', t('display')));
+  menuToggle(menu, t('includeArchived'), filters.archived, value => { filters.archived = value; render(); });
+  menuToggle(menu, t('showEmptyProjects'), filters.emptyProjects, value => { filters.emptyProjects = value; render(); });
+});
+renderLabels();
+message('connecting');
+
+try {
+  const { App } = await import('@modelcontextprotocol/ext-apps');
+  app = new App({ name: 'Spaces', version: '1.3.17' }, {}, { autoResize: true });
+  app.onhostcontextchanged = syncHostContext;
+  app.onteardown = async () => { lifetime.abort(); for (const key of openProjects.keys()) closeProject(key); return {}; };
+  await app.connect();
+  if (!lifetime.signal.aborted) {
+    connected = true;
+    syncHostContext();
+    await showCachedDirectory();
+    if (!lifetime.signal.aborted) await refresh();
+  }
+} catch {
+  if (!lifetime.signal.aborted) message('disconnected', true);
+}
+</script>
+</body>
+</html>

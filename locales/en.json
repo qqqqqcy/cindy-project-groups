@@ -1,0 +1,22 @@
+{
+  "name": "Project Groups",
+  "description": "Create spaces in Cindy’s sidebar to group projects and standalone conversations for the same work, even across computers. Expand a project to see its tasks and status, then click to open the original task or conversation.",
+  "whenToUse": "Use when organizing, finding, or opening projects, project tasks, or standalone conversations across computers from the Cindy sidebar.",
+  "tools": {
+    "read_directory": {
+      "description": "Read spaces, projects, and standalone conversations across computers. When cached is true, return the last saved list only. For the plugin’s sidebar section."
+    },
+    "save_grouping": {
+      "description": "Create, rename, or delete a space, or change a project or conversation’s assignment. For the plugin’s sidebar section."
+    },
+    "read_project_tasks": {
+      "description": "Read task metadata for a registered project on demand, including status for local tasks. For the plugin’s sidebar section."
+    },
+    "open_project_task": {
+      "description": "Open the original task in a local project when clicked. For the plugin’s sidebar section."
+    },
+    "open_session": {
+      "description": "Open the original task or standalone conversation on the chosen computer when clicked. For the plugin’s sidebar section."
+    }
+  }
+}

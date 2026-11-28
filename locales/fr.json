@@ -1,0 +1,22 @@
+{
+  "name": "Groupes de projets",
+  "description": "Créez des espaces dans la barre latérale de Cindy pour réunir les projets et les conversations indépendantes liés à un même travail, même sur plusieurs ordinateurs. Développez un projet pour voir ses tâches et leur état, puis cliquez pour ouvrir la tâche ou la conversation d’origine.",
+  "whenToUse": "Pour organiser, retrouver ou ouvrir des projets, des tâches et des conversations indépendantes de plusieurs ordinateurs depuis la barre latérale de Cindy.",
+  "tools": {
+    "read_directory": {
+      "description": "Lit les espaces, les projets et les conversations indépendantes de chaque ordinateur. Lorsque cached vaut true, renvoie uniquement la dernière liste enregistrée. Pour la barre latérale de l’extension."
+    },
+    "save_grouping": {
+      "description": "Crée, renomme ou supprime un espace, ou change l’affectation d’un projet ou d’une conversation. Pour la barre latérale de l’extension."
+    },
+    "read_project_tasks": {
+      "description": "Lit à la demande les tâches d’un projet enregistré, y compris l’état des tâches locales. Pour la barre latérale de l’extension."
+    },
+    "open_project_task": {
+      "description": "Ouvre la tâche d’origine d’un projet local au clic. Pour la barre latérale de l’extension."
+    },
+    "open_session": {
+      "description": "Ouvre la tâche ou la conversation indépendante d’origine sur l’ordinateur choisi au clic. Pour la barre latérale de l’extension."
+    }
+  }
+}

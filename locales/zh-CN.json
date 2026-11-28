@@ -1,0 +1,22 @@
+{
+  "name": "项目分组",
+  "description": "在 Cindy 左侧创建「空间」，把同一件事的项目和独立对话归到一起，即使它们分散在不同电脑上。展开项目即可查看任务和状态，点击打开原任务或对话。",
+  "whenToUse": "需要在 Cindy 左侧按空间整理、查找或打开本机和其他电脑上的项目、项目任务及独立对话时。",
+  "tools": {
+    "read_directory": {
+      "description": "读取空间分组、各电脑的项目与独立对话。cached 为 true 时只读取上次保存的列表。仅供插件左侧分区调用。"
+    },
+    "save_grouping": {
+      "description": "创建、重命名、删除分组或更新项目和对话的归属。仅供插件左侧分区调用。"
+    },
+    "read_project_tasks": {
+      "description": "按需读取登记项目的任务信息，本机任务含运行状态。仅供插件左侧分区调用。"
+    },
+    "open_project_task": {
+      "description": "按用户点击用 Cindy 原生入口打开本机项目里的原任务。仅供插件左侧分区调用。"
+    },
+    "open_session": {
+      "description": "按用户点击打开指定电脑上的原任务或独立对话。仅供插件左侧分区调用。"
+    }
+  }
+}

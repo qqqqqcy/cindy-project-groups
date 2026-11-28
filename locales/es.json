@@ -1,0 +1,22 @@
+{
+  "name": "Grupos de proyectos",
+  "description": "Crea espacios en la barra lateral de Cindy para reunir proyectos y conversaciones independientes relacionados, aunque estén en distintos equipos. Expande un proyecto para ver sus tareas y su estado, y haz clic para abrir la tarea o conversación original.",
+  "whenToUse": "Para organizar, buscar o abrir proyectos, tareas y conversaciones independientes de distintos equipos desde la barra lateral de Cindy.",
+  "tools": {
+    "read_directory": {
+      "description": "Lee los espacios, los proyectos y las conversaciones independientes de cada equipo. Con cached en true, devuelve solo la última lista guardada. Para la barra lateral del complemento."
+    },
+    "save_grouping": {
+      "description": "Crea, cambia el nombre o elimina un espacio, o cambia la asignación de un proyecto o conversación. Para la barra lateral del complemento."
+    },
+    "read_project_tasks": {
+      "description": "Consulta las tareas de un proyecto registrado, incluido el estado de las tareas locales. Para la barra lateral del complemento."
+    },
+    "open_project_task": {
+      "description": "Abre la tarea original de un proyecto local al hacer clic. Para la barra lateral del complemento."
+    },
+    "open_session": {
+      "description": "Abre la tarea o conversación independiente original en el equipo seleccionado al hacer clic. Para la barra lateral del complemento."
+    }
+  }
+}
