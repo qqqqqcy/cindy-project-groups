@@ -19,9 +19,8 @@
   --danger: var(--color-text-danger, light-dark(#ad2f3b, #ff9aa3));
 }
 * { box-sizing: border-box; }
-html, body { min-height: 100%; }
 body {
-  margin: 0; padding: 7px 6px 0; height: 400px; min-height: 400px; max-height: 400px;
+  margin: 0; padding: 7px 6px 0; height: 400px;
   display: flex; flex-direction: column;
   font: 14px/1.43 var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
   color: var(--ink); background: transparent;
@@ -39,21 +38,21 @@ button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 [hidden] { display: none !important; }
 
-/* A slim footer keeps the actions without adding a second title line. */
-.foot { display: flex; align-items: center; gap: 2px; flex: none; padding: 0; }
-.foot .create { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-inline-end: auto; padding: 0 9px 0 8px; border-radius: 999px; font-size: 12px; color: var(--muted); }
-.foot .create:not(:disabled):hover { background: var(--hover); color: var(--ink); }
-.foot .icon-only { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; color: var(--muted); }
-.foot .icon-only:not(:disabled):hover { background: var(--hover); color: var(--ink); }
-.foot .activity { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-end: 2px; margin-inline-start: 4px; }
-.foot .activity[data-idle="true"] { visibility: hidden; }
-.foot .activity .spinner { width: 12px; height: 12px; }
-.foot .icon-only[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+.toolbar { display: flex; align-items: center; gap: 2px; flex: none; }
+.toolbar .create { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-inline-end: auto; padding: 0 9px 0 8px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+.toolbar .create:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+.toolbar .icon-only { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; color: var(--muted); }
+.toolbar .icon-only:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+.toolbar .activity { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-inline-end: 2px; margin-inline-start: 4px; }
+.toolbar .activity[data-idle="true"] { visibility: hidden; }
+.toolbar .activity .spinner { width: 12px; height: 12px; }
+.toolbar .icon-only[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
 .menu-item[aria-checked="true"] .name { font-weight: 500; }
 #feedback { margin: 0 2px 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 #feedback:empty { display: none; }
 #feedback[data-error="true"], .problem { color: var(--danger); }
-#tree { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#tree { flex: 1 1 auto; min-height: 30px; overflow-y: auto; }
+#viewport { position: fixed; inset: 0; pointer-events: none; }
 
 /* Space header: same geometry as a project row, one tier quieter. */
 .space { margin-top: 2px; }
@@ -106,7 +105,7 @@ button:disabled { opacity: .45; cursor: default; }
 .editor .remove { color: var(--danger); }
 
 /* Floating menu: surface, radius, padding and shadow follow Cindy's menus. */
-.menu { position: fixed; z-index: 30; min-width: 168px; max-width: 232px; max-height: 60vh; overflow-y: auto; padding: 4px; border-radius: 12px;
+.menu { position: fixed; z-index: 30; width: max-content; min-width: min(168px, calc(100vw - 12px)); max-width: min(232px, calc(100vw - 12px)); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface); box-shadow: 0 12px 32px -8px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.12); }
 .menu-label { padding: 4px 8px 3px; font-size: 11px; color: var(--muted); }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-align: start; color: var(--ink); }
@@ -125,9 +124,17 @@ button:disabled { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .collapse { transition: none; } }
 .space-toggle input { flex: 1; min-width: 0; height: 24px; padding: 0 6px; border-radius: 6px; font-size: 12px; color: var(--ink); background: transparent; border: 1.5px solid var(--accent); outline: none; }
 .menu-item.danger { color: var(--danger); }
-.confirm { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: light-dark(rgba(20,24,32,.28), rgba(0,0,0,.5)); }
+.confirm { position: fixed; inset: var(--visible-top, 0px) 0 var(--visible-bottom, 0px); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 6px 16px; background: light-dark(rgba(20,24,32,.28), rgba(0,0,0,.5)); }
 .confirm-panel { width: 100%; max-width: 260px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 16px 40px -12px rgba(0,0,0,.35); }
+.confirm .confirm-panel { max-height: 100%; overflow-y: auto; }
 .confirm-panel p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+.create-dialog { inset-block: var(--visible-top, 0px) var(--visible-bottom, 0px); max-height: calc(100dvh - var(--visible-top, 0px) - var(--visible-bottom, 0px) - 12px); width: calc(100% - 24px); overflow-y: auto; color: var(--ink); }
+.create-dialog::backdrop { background: light-dark(rgba(20,24,32,.28), rgba(0,0,0,.5)); }
+.create-dialog .editor { padding: 0; flex-wrap: wrap; }
+.create-dialog input { flex: 1 0 100%; }
+.create-dialog .confirm-actions { width: 100%; }
+.create-dialog .problem { flex: 1 0 100%; margin: 0; }
+.create-dialog .problem:empty { display: none; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .confirm-actions button { height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; }
 .confirm-actions button:hover { background: var(--hover); }
@@ -135,15 +142,15 @@ button:disabled { opacity: .45; cursor: default; }
 </style>
 </head>
 <body>
-<div id="create-slot"></div>
 <div id="tree"></div>
-<div class="foot">
-  <button type="button" id="create" class="create" disabled></button>
+<div class="toolbar">
+  <button type="button" id="create" class="create" aria-haspopup="dialog" disabled></button>
   <span class="activity" id="activity" aria-hidden="true"></span>
   <button type="button" id="refresh" class="icon-only" disabled></button>
   <button type="button" id="settings" class="icon-only" disabled></button>
 </div>
 <p id="feedback" role="status" aria-live="polite"></p>
+<div id="viewport" aria-hidden="true"></div>
 <div id="menu-layer"></div>
 <script type="application/json" id="translations">
 {
@@ -685,7 +692,7 @@ const refreshButton = get('refresh');
 const settingsButton = get('settings');
 const activity = get('activity');
 const tree = get('tree');
-const createSlot = get('create-slot');
+const viewport = get('viewport');
 const menuLayer = get('menu-layer');
 const lifetime = new AbortController();
 const collapsedSpaces = new Set();
@@ -709,10 +716,9 @@ let refreshing = false;
 let busy = false;
 let connected = false;
 let renaming = null;
-let creating = false;
-let newSpaceName = '';
 let feedbackKey = '';
 let lastSave = null;
+let visiblePanel = { top: 0, bottom: window.innerHeight };
 const filters = { archived: false, emptyProjects: false };
 
 const el = (tag, className = '', text = '') => {
@@ -815,9 +821,30 @@ const projectSpace = key => entryOf(key)?.[1] ?? '';
 const sessionSpace = (key, parent) => entryOf(key)?.[1] ?? (parent ? projectSpace(parent) : '');
 
 let dismissMenu;
+let positionMenu;
+
+function updateViewport(rect) {
+  visiblePanel = { top: rect.top, bottom: rect.bottom };
+  document.body.style.setProperty('--visible-top', rect.top + 'px');
+  document.body.style.setProperty('--visible-bottom', (window.innerHeight - rect.bottom) + 'px');
+  positionMenu?.();
+}
+
+const panelObserver = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting && entry.intersectionRect.height > 0) updateViewport(entry.intersectionRect);
+}, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+
+function measureViewport() {
+  panelObserver.unobserve(viewport);
+  panelObserver.observe(viewport);
+}
+
+lifetime.signal.addEventListener('abort', () => panelObserver.disconnect(), { once: true });
+
 function closeMenu() {
   dismissMenu?.();
   dismissMenu = undefined;
+  positionMenu = undefined;
   menuLayer.replaceChildren();
 }
 
@@ -828,9 +855,19 @@ function openMenu(trigger, build) {
   menu.setAttribute('role', 'menu');
   build(menu);
   menuLayer.append(menu);
-  const rect = trigger.getBoundingClientRect();
-  menu.style.left = `${Math.max(6, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 6))}px`;
-  menu.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 6)}px`;
+  positionMenu = () => {
+    const { top, bottom } = visiblePanel;
+    const rect = trigger.getBoundingClientRect();
+    menu.style.maxHeight = Math.max(0, bottom - top - 12) + 'px';
+    const height = menu.offsetHeight;
+    const below = rect.bottom + 4;
+    const above = rect.top - 4 - height;
+    const preferred = below + height <= bottom - 6 ? below : above;
+    menu.style.top = Math.max(top + 6, Math.min(preferred, bottom - height - 6)) + 'px';
+    menu.style.left = Math.max(6, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 6)) + 'px';
+  };
+  positionMenu();
+  measureViewport();
   dismissMenu = () => {
     trigger.removeAttribute('aria-expanded');
     document.removeEventListener('pointerdown', dismiss, true);
@@ -858,7 +895,8 @@ function menuItem(menu, label, onSelect, options = {}) {
   });
   item.setAttribute('role', 'menuitem');
   const mark = el('span', 'check');
-  if (options.checked) mark.append(ICON.check());
+  if (options.icon) mark.append(options.icon());
+  else if (options.checked) mark.append(ICON.check());
   item.append(mark, el('span', 'name', label));
   menu.append(item);
 }
@@ -924,7 +962,6 @@ function render(focusKey = document.activeElement?.dataset?.focusKey) {
   if (!activity.firstChild) activity.append(el('span', 'spinner'));
   activity.dataset.idle = String(loaded && !refreshing);
   if (!state) return;
-  syncChildren(createSlot, creating ? [renderCreate()] : []);
   syncChildren(tree, [...state.spaces, { id: '', name: t('ungrouped') }].map(renderSpace));
   // Rows that were just opened animate from closed to open on the next frame.
   requestAnimationFrame(() => {
@@ -1088,7 +1125,7 @@ function renderProject(project) {
   row.append(icon, el('span', 'label', project.name));
   const lamp = projectLamp(detail);
   if (lamp) row.append(el('span', `dot ${lamp}`));
-  row.append(spaceMenuTrigger(`assign:${project.key}`, project.name, menu => {
+  row.append(spaceMenuTrigger(project.key, project.name, menu => {
     const current = projectSpace(project.key);
     menuItem(menu, t('ungrouped'), () => save({ action: 'assign', key: project.key, groupId: '' }), { checked: current === '' });
     if (state.spaces.length) {
@@ -1120,8 +1157,15 @@ function projectLamp(detail) {
 
 function spaceMenuTrigger(key, label, build) {
   const trigger = buttonArg({
-    className: 'more', key, label: t('assign', { name: label }),
-    onClick: event => { event.stopPropagation(); openMenu(trigger, build); },
+    className: 'more', key: 'assign:' + key, label: t('assign', { name: label }),
+    onClick: event => {
+      event.stopPropagation();
+      openMenu(trigger, menu => {
+        build(menu);
+        menu.append(el('div', 'menu-sep'));
+        menuItem(menu, t('newSpace'), () => openCreate(key), { icon: ICON.plus });
+      });
+    },
   });
   trigger.append(ICON.more());
   return trigger;
@@ -1141,19 +1185,20 @@ function renderSessionRow(row) {
   chat.append(ICON.chat());
   line.append(chat, el('span', 'label', title));
   if (row.status && row.status !== 'idle') line.append(el('span', `dot ${row.status}`));
-  line.append(spaceMenuTrigger(`assign:${row.key}`, title, menu => {
+  line.append(spaceMenuTrigger(row.key, title, menu => {
     const own = entryOf(row.key);
     const parent = (sessionRows.get(row.key) ?? row).parent;
     if (parent) {
       menuItem(menu, t('followProject'), () => save({ action: 'assign', key: row.key, inherit: true }), { checked: !own });
       menu.append(el('div', 'menu-sep'));
     }
-    menuItem(menu, t('ungrouped'), () => save({ action: 'assign', key: row.key, groupId: '', parent }),
+    const assignment = { action: 'assign', key: row.key, ...(parent ? { parent } : {}) };
+    menuItem(menu, t('ungrouped'), () => save({ ...assignment, groupId: '' }),
       { checked: own?.[1] === '' });
     if (state.spaces.length) {
       menu.append(el('div', 'menu-sep'));
       for (const space of state.spaces) {
-        menuItem(menu, space.name, () => save({ action: 'assign', key: row.key, groupId: space.id, parent }),
+        menuItem(menu, space.name, () => save({ ...assignment, groupId: space.id }),
           { checked: own?.[1] === space.id });
       }
     }
@@ -1185,32 +1230,47 @@ function renderTasks(project, detail) {
   return list;
 }
 
-function renderCreate() {
+function openCreate(key) {
+  measureViewport();
+  const returnKey = key ? 'assign:' + key : 'create';
+  const dialog = el('dialog', 'confirm-panel create-dialog');
+  dialog.setAttribute('aria-label', t('newSpace'));
   const form = el('form', 'editor');
   const input = el('input');
-  input.id = 'space-name';
   input.maxLength = 60;
   input.required = true;
-  input.dataset.focusKey = 'space-name';
-  input.value = newSpaceName;
+  input.autofocus = true;
+  input.placeholder = t('spaceName');
   input.setAttribute('aria-label', t('spaceName'));
-  input.oninput = () => { newSpaceName = input.value; };
-  const finish = ok => {
-    if (!ok) { creating = false; newSpaceName = ''; render(); return; }
+  const error = el('p', 'problem');
+  error.setAttribute('role', 'alert');
+  const actions = el('div', 'confirm-actions');
+  const cancel = buttonArg({ text: t('cancel'), onClick: () => dialog.close() });
+  const submit = buttonArg({ className: 'primary', type: 'submit', text: t('create') });
+  actions.append(cancel, submit);
+  form.append(input, error, actions);
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    const target = [...document.querySelectorAll('[data-focus-key]')].find(node => node.dataset.focusKey === returnKey);
+    target?.focus();
+  });
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  form.onsubmit = async event => {
+    event.preventDefault();
     const name = input.value.trim();
-    if (!name) return;
-    creating = false;
-    newSpaceName = '';
-    void save({ action: 'create', name });
+    if (!name || busy) return;
+    error.textContent = '';
+    input.disabled = cancel.disabled = submit.disabled = true;
+    const parent = sessionRows.get(key)?.parent;
+    const saved = await save({ action: 'create', name, ...(key ? { key } : {}), ...(parent ? { parent } : {}) });
+    if (saved) { dialog.close(); return; }
+    input.disabled = cancel.disabled = submit.disabled = false;
+    error.textContent = feedback.textContent;
+    input.focus();
   };
-  input.onkeydown = event => {
-    if (event.key === 'Escape') { event.preventDefault(); finish(false); }
-  };
-  form.append(input, buttonArg({ className: 'primary', key: 'submit-space', type: 'submit', text: t('create') }),
-    buttonArg({ className: '', key: 'cancel-editor', text: t('cancel'), onClick: () => finish(false) }));
-  form.onsubmit = event => { event.preventDefault(); finish(true); };
-  requestAnimationFrame(() => input.focus({ preventScroll: true }));
-  return form;
+  dialog.showModal();
 }
 
 function closeProject(key) {
@@ -1374,6 +1434,7 @@ async function save(args) {
     collapsedSpaces.delete('');
     renaming = null;
     message();
+    return true;
   } catch (error) {
     if (!lifetime.signal.aborted) message(errorKey(error), true);
   } finally {
@@ -1383,7 +1444,7 @@ async function save(args) {
 }
 
 createButton.dataset.focusKey = 'create';
-createButton.onclick = () => { creating = true; render('space-name'); };
+createButton.onclick = () => openCreate();
 refreshButton.onclick = () => void refresh();
 const createLabel = el('span');
 createButton.append(ICON.plus(), createLabel);
@@ -1399,7 +1460,7 @@ message('connecting');
 
 try {
   const { App } = await import('@modelcontextprotocol/ext-apps');
-  app = new App({ name: 'Spaces', version: '1.3.17' }, {}, { autoResize: true });
+  app = new App({ name: 'Spaces', version: '1.3.23' }, {}, { autoResize: true });
   app.onhostcontextchanged = syncHostContext;
   app.onteardown = async () => { lifetime.abort(); for (const key of openProjects.keys()) closeProject(key); return {}; };
   await app.connect();

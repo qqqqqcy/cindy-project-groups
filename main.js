@@ -434,6 +434,11 @@ async function saveGrouping(args) {
     if (action === 'rename' && !spaces.has(id)) fail('GROUP_CHANGED');
     if (name === '未分组' || [...spaces].some(([other, existing]) => other !== id && existing === name)) fail('GROUP_EXISTS');
     spaces.set(id, name);
+    if (action === 'create' && key !== undefined) {
+      const item = parseKey(key);
+      if (!isRef(item.ref)) fail('INVALID_PARAMS');
+      items.set(key, [key, id, ...(item.kind === 'session' && isRef(args.parent) ? [args.parent] : [])]);
+    }
   } else if (action === 'remove') {
     if (!spaces.has(groupId)) fail('GROUP_CHANGED');
     for (const [itemKey, entry] of items) {
